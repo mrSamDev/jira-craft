@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ConfigManager } from "./config.js";
@@ -67,5 +67,14 @@ test("updateSection: creates the section when no config file exists yet", async 
     // persisted to disk
     const reloaded = await cm.load();
     assert.equal(reloaded.jira.token, "t2");
+  });
+});
+
+test("save: writes the config file with owner-only permissions (0o600)", async () => {
+  await withTempDir(async (dir) => {
+    const cm = new ConfigManager(join(dir, "config.json"));
+    await cm.save(DEFAULT_CONFIG);
+    const fileStat = await stat(join(dir, "config.json"));
+    assert.equal(fileStat.mode & 0o777, 0o600);
   });
 });

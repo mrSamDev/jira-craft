@@ -45,7 +45,7 @@ export class ConfigManager {
 
   async save(config: Config): Promise<void> {
     await this.ensureConfigDir();
-    await fs.writeFile(this.configPath, JSON.stringify(config, null, 2));
+    await fs.writeFile(this.configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
   }
 
   async updateSection<K extends keyof Config>(section: K, values: Partial<Config[K]>): Promise<Config> {
