@@ -1,13 +1,16 @@
-import ky from "ky";
+import ky, { isHTTPError } from "ky";
+import type { Options } from "ky";
 import { configManager } from "../utils/config";
 import type { JiraIssue, JiraResponse } from "../types";
+
+type FetchFn = NonNullable<Options["fetch"]>;
 
 export class JiraService {
   private api: typeof ky;
 
-  constructor(baseUrl: string, username: string, token: string) {
+  constructor(baseUrl: string, username: string, token: string, fetchFn?: FetchFn) {
     this.api = ky.create({
-      baseUrl: baseUrl,
+      baseUrl,
       headers: {
         Accept: "application/json",
         Authorization: `Basic ${Buffer.from(`${username}:${token}`).toString("base64")}`,
@@ -17,6 +20,7 @@ export class JiraService {
         methods: ["get"],
       },
       timeout: 10000,
+      ...(fetchFn ? { fetch: fetchFn } : {}),
     });
   }
 
@@ -41,18 +45,27 @@ export class JiraService {
         priority: response.fields.priority.name,
       };
     } catch (error: unknown) {
-      if (error instanceof Error && 'response' in error) {
-        const status = (error as { response: { status: number } }).response.status;
-        switch (status) {
-          case 401:
-            throw new Error("Invalid JIRA credentials. Please update your configuration.");
-          case 404:
-            throw new Error(`JIRA issue ${issueKey} not found.`);
-          default:
-            throw new Error(`JIRA API error: ${status}`);
-        }
-      }
-      throw new Error(`Failed to fetch JIRA issue: ${error instanceof Error ? error.message : String(error)}`);
+      throw mapJiraError(error, issueKey);
     }
   }
+}
+
+/**
+ * Map a fetch/ky error to a user-friendly message. Uses ky's public
+ * `isHTTPError` type guard rather than sniffing for a `response` property, so
+ * a ky version bump cannot silently break the type narrowing.
+ */
+export function mapJiraError(error: unknown, issueKey: string): Error {
+  if (isHTTPError(error)) {
+    const status = error.response.status;
+    switch (status) {
+      case 401:
+        return new Error("Invalid JIRA credentials. Please update your configuration.");
+      case 404:
+        return new Error(`JIRA issue ${issueKey} not found.`);
+      default:
+        return new Error(`JIRA API error: ${status}`);
+    }
+  }
+  return new Error(`Failed to fetch JIRA issue: ${error instanceof Error ? error.message : String(error)}`);
 }
