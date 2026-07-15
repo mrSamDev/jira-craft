@@ -1,4 +1,4 @@
-import chalk from "chalk";
+import { styleText } from "node:util";
 
 interface Logger {
   log: (message: string) => void;
@@ -9,9 +9,9 @@ interface Logger {
 
 const logger: Logger = {
   log: (message: string) => console.log(message),
-  error: (message: string) => console.log(chalk.red(`✗ ${message}`)),
-  info: (message: string) => console.log(chalk.blue(`ℹ ${message}`)),
-  success: (message: string) => console.log(chalk.green(`✓ ${message}`)),
+  error: (message: string) => console.log(styleText("red", `✗ ${message}`)),
+  info: (message: string) => console.log(styleText("blue", `ℹ ${message}`)),
+  success: (message: string) => console.log(styleText("green", `✓ ${message}`)),
 };
 
 export default logger;

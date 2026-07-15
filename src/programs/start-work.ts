@@ -4,7 +4,7 @@ import { GitService } from "../services/git-service.js";
 import { configManager } from "../utils/config.js";
 import { BRANCH_TYPES, resolveBranchType } from "../utils/branch-types.js";
 import type { Project, StartWorkOptions } from "../types/index.js";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import logger from "../utils/log.js";
 
 async function selectProject(projects: Project[]) {
@@ -23,7 +23,7 @@ async function selectProject(projects: Project[]) {
 async function createOrCheckoutBranch(gitService: GitService, branchName: string): Promise<void> {
   try {
     await gitService.createAndCheckoutBranch(branchName);
-    logger.success(`\n✓ Created and checked out branch: ${chalk.bold(branchName)}`);
+    logger.success(`\n✓ Created and checked out branch: ${styleText("bold", branchName)}`);
     return;
   } catch (e) {
     if (!(e instanceof Error) || !e.message.includes("already exists")) throw e;
@@ -40,7 +40,7 @@ async function createOrCheckoutBranch(gitService: GitService, branchName: string
   }
 
   await gitService.checkoutBranch(branchName);
-  logger.success(`\n✓ Switched to existing branch: ${chalk.bold(branchName)}`);
+  logger.success(`\n✓ Switched to existing branch: ${styleText("bold", branchName)}`);
 }
 
 export async function startWork(ticketId?: string, options: StartWorkOptions = {}): Promise<void> {
@@ -60,7 +60,7 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
   // Skip JIRA entirely when all overrides provided with dry-run
   if (options.dryRun && options.type && options.title) {
     const name = gitService.formatBranchName({ type: options.type, ticketId, title: options.title });
-    logger.info(`\nBranch name: ${chalk.bold(name)}`);
+    logger.info(`\nBranch name: ${styleText("bold", name)}`);
     logger.info("(dry-run: no branch created)\n");
     return;
   }
@@ -112,7 +112,7 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
   });
 
   if (options.dryRun) {
-    logger.info(`\nBranch name: ${chalk.bold(branchName)}`);
+    logger.info(`\nBranch name: ${styleText("bold", branchName)}`);
     logger.info("(dry-run: no branch created)\n");
     return;
   }
@@ -121,6 +121,6 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
 
   logger.info("\nNext steps:");
   logger.log("1. Start making your changes");
-  logger.log(`2. Push: ${chalk.cyan(`git push -u origin ${branchName}`)}`);
+  logger.log(`2. Push: ${styleText("cyan", `git push -u origin ${branchName}`)}`);
   logger.log(`3. Create a pull request when ready\n`);
 }
