@@ -1,4 +1,4 @@
-import { select, input } from "@inquirer/prompts";
+import { select, input, password } from "@inquirer/prompts";
 import { configManager } from "../utils/config.js";
 import { BranchNameStyle } from "../types/index.js";
 import type { Project } from "../types/index.js";
@@ -14,7 +14,7 @@ export async function configureJira(): Promise<void> {
     message: "Enter your JIRA username (email):",
   });
 
-  const token = await input({
+  const token = await password({
     message: "Enter your JIRA API token:",
   });
 
