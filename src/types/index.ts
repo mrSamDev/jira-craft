@@ -39,6 +39,12 @@ interface GitConfig {
   projects?: Project[];
 }
 
+export interface StartWorkOptions {
+  type?: string;
+  title?: string;
+  dryRun?: boolean;
+}
+
 export interface Config {
   jira: JiraConfig;
   git: GitConfig;

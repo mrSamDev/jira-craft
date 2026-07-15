@@ -1,10 +1,10 @@
 import { select, input, confirm } from "@inquirer/prompts";
-import { JiraService } from "../services/jira-service";
-import { GitService } from "../services/git-service";
+import { JiraService } from "../services/jira-service.js";
+import { GitService } from "../services/git-service.js";
 import { configManager } from "../utils/config.js";
-import type { Project } from "../types/index";
+import type { Project, StartWorkOptions } from "../types/index.js";
 import chalk from "chalk";
-import logger from "../utils/log";
+import logger from "../utils/log.js";
 
 const BRANCH_TYPES = {
   Story: "feature",
@@ -18,97 +18,104 @@ const BRANCH_TYPES = {
 type BranchType = (typeof BRANCH_TYPES)[keyof typeof BRANCH_TYPES];
 
 async function selectProject(projects: Project[]) {
-  if (projects.length === 0) {
-    return null;
-  }
-
-  if (projects.length === 1) {
-    return projects[0];
-  }
+  if (projects.length === 0) return null;
+  if (projects.length === 1) return projects[0];
 
   return await select({
     message: "Select project:",
-    choices: projects.map((project, index) => ({
-      name: `${project.prefix || "Default"} (${project.branchNameStyle})`,
-      value: project,
+    choices: projects.map((p) => ({
+      name: `${p.prefix || "Default"} (${p.branchNameStyle})`,
+      value: p,
     })),
   });
 }
 
-export async function startWork(ticketId?: string): Promise<void> {
-  try {
-    const gitService = new GitService();
+function resolveBranchType(issueType: string, gitService: GitService, override?: string): BranchType {
+  if (override) return override as BranchType;
+  return BRANCH_TYPES[issueType as keyof typeof BRANCH_TYPES]
+    || (gitService.toUrlFriendly(issueType) as BranchType)
+    || "task";
+}
 
-    if (!(await gitService.isGitRepository())) {
-      throw new Error("Please run this command from within a git repository");
-    }
+export async function startWork(ticketId?: string, options: StartWorkOptions = {}): Promise<void> {
+  const gitService = new GitService();
 
-    const jiraService = await JiraService.initialize();
-    const config = await configManager.load();
+  if (!(await gitService.isGitRepository())) {
+    throw new Error("Please run this command from within a git repository");
+  }
 
-    // Get project configuration
-    const project = await selectProject(config.git?.projects || []);
+  if (!ticketId) {
+    ticketId = await input({
+      message: "Enter JIRA ticket ID:",
+      validate: (v) => v.trim() !== "" || "JIRA ID is required",
+    });
+  }
 
-    if (!ticketId) {
-      ticketId = await input({
-        message: "Enter JIRA ticket ID:",
-        validate: (value) => value.trim() !== "" || "JIRA ID is required",
-      });
-    }
+  // Skip JIRA entirely when all overrides provided with dry-run
+  if (options.dryRun && options.type && options.title) {
+    const name = gitService.formatBranchName({ type: options.type, ticketId, title: options.title });
+    logger.info(`\nBranch name: ${chalk.bold(name)}`);
+    logger.info("(dry-run: no branch created)\n");
+    return;
+  }
 
-    logger.info("\nFetching JIRA issue details...");
-    const issue = await jiraService.getIssue(ticketId);
+  const config = await configManager.load();
+  const project = await selectProject(config.git?.projects || []);
+  const jiraService = await JiraService.initialize();
 
-    let defaultType: BranchType = issue.issueType
-      ? (gitService.toUrlFriendly(issue.issueType) as BranchType)
-      : BRANCH_TYPES[issue.issueType as keyof typeof BRANCH_TYPES] || "task";
+  logger.info("\nFetching JIRA issue details...");
+  const issue = await jiraService.getIssue(ticketId);
 
-    logger.info("\nJIRA Issue Details:");
-    logger.log(`Title    : ${issue.title}`);
-    logger.log(`Type     : ${issue.issueType}`);
-    logger.log(`Priority : ${issue.priority}`);
+  let branchType = resolveBranchType(issue.issueType, gitService, options.type);
+  let title = options.title || issue.title;
 
+  logger.info("\nJIRA Issue Details:");
+  logger.log(`Title    : ${issue.title}`);
+  logger.log(`Type     : ${issue.issueType}`);
+  logger.log(`Priority : ${issue.priority}`);
+
+  if (!options.dryRun) {
     const confirmed = await confirm({
       message: "Use these details for branch creation?",
       default: true,
     });
 
     if (!confirmed) {
-      issue.title = await input({
+      title = await input({
         message: "Enter ticket title:",
-        default: issue.title,
-        validate: (value) => value.trim() !== "" || "Title is required",
+        default: title,
+        validate: (v) => v.trim() !== "" || "Title is required",
       });
 
-      defaultType = await select({
-        message: "Select branch type:",
-        choices: Object.entries(BRANCH_TYPES).map(([name, value]) => ({
-          name,
-          value,
-        })),
-        default: defaultType,
-      });
+      if (!options.type) {
+        branchType = await select({
+          message: "Select branch type:",
+          choices: Object.entries(BRANCH_TYPES).map(([name, value]) => ({ name, value })),
+          default: branchType,
+        });
+      }
     }
-
-    const branchName = gitService.formatBranchName({
-      prefix: project?.prefix,
-      type: defaultType,
-      ticketId,
-      title: issue.title,
-      style: project?.branchNameStyle,
-    });
-
-    await gitService.createAndCheckoutBranch(branchName);
-
-    logger.success(`\n✓ Successfully created and checked out branch: ${chalk.bold(branchName)}`);
-
-    // Display next steps
-    logger.info("\nNext steps:");
-    logger.log("1. Start making your changes");
-    logger.log(`2. Push your branch: ${chalk.cyan(`git push -u origin ${branchName}`)}`);
-    logger.log(`3. Create a pull request when ready\n`);
-  } catch (e: any) {
-    logger.error(`\n✗ Error: ${e.message}`);
-    process.exit(1);
   }
+
+  const branchName = gitService.formatBranchName({
+    prefix: project?.prefix,
+    type: branchType,
+    ticketId,
+    title,
+    style: project?.branchNameStyle,
+  });
+
+  if (options.dryRun) {
+    logger.info(`\nBranch name: ${chalk.bold(branchName)}`);
+    logger.info("(dry-run: no branch created)\n");
+    return;
+  }
+
+  await gitService.createAndCheckoutBranch(branchName);
+
+  logger.success(`\n✓ Created and checked out branch: ${chalk.bold(branchName)}`);
+  logger.info("\nNext steps:");
+  logger.log("1. Start making your changes");
+  logger.log(`2. Push: ${chalk.cyan(`git push -u origin ${branchName}`)}`);
+  logger.log(`3. Create a pull request when ready\n`);
 }

@@ -26,8 +26,8 @@ export class GitService {
 
     try {
       await execAsync(`git checkout -b ${branchName}`);
-    } catch (error: any) {
-      throw new Error(`Failed to create branch: ${error.message}`);
+    } catch (error) {
+      throw new Error(`Failed to create branch: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 

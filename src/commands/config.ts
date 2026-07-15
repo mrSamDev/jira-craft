@@ -1,28 +1,30 @@
-import { select, input, confirm } from "@inquirer/prompts";
+import { select, input } from "@inquirer/prompts";
 import { configManager } from "../utils/config.js";
 import { BranchNameStyle } from "../types/index.js";
+import type { Project } from "../types/index.js";
 import logger from "../utils/log.js";
 
-async function configureJira() {
-  const jiraConfig = {
-    baseUrl: await input({
-      message: "Enter your JIRA base URL:",
-      default: "https://your-domain.atlassian.net",
-    }),
-    username: await input({
-      message: "Enter your JIRA username (email):",
-    }),
-    token: await input({
-      message: "Enter your JIRA API token:",
-    }),
-  };
-  await configManager.updateSection("jira", jiraConfig);
-  logger.info("JIRA configuration updated successfully!");
+export async function configureJira(): Promise<void> {
+  const baseUrl = await input({
+    message: "Enter your JIRA base URL:",
+    default: "https://your-domain.atlassian.net",
+  });
+
+  const username = await input({
+    message: "Enter your JIRA username (email):",
+  });
+
+  const token = await input({
+    message: "Enter your JIRA API token:",
+  });
+
+  await configManager.updateSection("jira", { baseUrl, username, token });
+  logger.success("JIRA configuration updated!");
 }
 
-async function configureGitProjects() {
+export async function configureGit(): Promise<void> {
   const config = await configManager.load();
-  const projects = config.git?.projects || [];
+  const projects: Project[] = config.git?.projects || [];
 
   while (true) {
     logger.info("\nCurrent Projects:");
@@ -30,7 +32,7 @@ async function configureGitProjects() {
       logger.log("No projects configured");
     } else {
       projects.forEach((project, index) => {
-        logger.log(`${index + 1}. ${project.prefix || "No prefix"} (${project.branchNameStyle || "Default style"})`);
+        logger.log(`${index + 1}. ${project.prefix || "No prefix"} (${project.branchNameStyle || "Default"})`);
       });
     }
 
@@ -44,97 +46,70 @@ async function configureGitProjects() {
     });
 
     if (action === "done") break;
-
-    if (action === "add") {
-      logger.info("\nBranch name style examples:");
-      logger.log("1. prefix/issue-type/ticket-id-title");
-      logger.log("   Example: feat/feature/DC-123-add-new-feature");
-      logger.log("\n2. prefix/issue-type/ticket-id/title");
-      logger.log("   Example: feat/feature/DC-123/add-new-feature");
-      logger.log("\n3. issue-type/ticket-id/title");
-      logger.log("   Example: feature/DC-123/add-new-feature\n");
-
-      const prefix = await input({
-        message: "Enter project prefix (e.g., feat, fix):",
-        default: "feat",
-      });
-
-      const branchNameStyle = await select({
-        message: "Select branch name style:",
-        choices: [
-          {
-            name: "Style 1: With prefix and hyphen",
-            value: BranchNameStyle.PREFIX_TYPE_TICKET_TITLE,
-          },
-          {
-            name: "Style 2: With prefix and slash",
-            value: BranchNameStyle.PREFIX_TYPE_TICKET_SLASH_TITLE,
-          },
-          {
-            name: "Style 3: Without prefix",
-            value: BranchNameStyle.TYPE_TICKET_TITLE,
-          },
-        ],
-      });
-
-      projects.push({
-        prefix,
-        branchNameStyle,
-      });
-
-      logger.success("Project added successfully!");
-    }
-
-    if (action === "remove") {
-      const projectIndex = await select({
-        message: "Select project to remove:",
-        choices: projects.map((project, index) => ({
-          name: `${project.prefix || "No prefix"} (${project.branchNameStyle || "Default style"})`,
-          value: index,
-        })),
-      });
-
-      projects.splice(projectIndex, 1);
-      logger.success("Project removed successfully!");
-    }
+    if (action === "add") await addProject(projects);
+    if (action === "remove") await removeProject(projects);
   }
 
   await configManager.updateSection("git", { projects });
-  logger.success("Git projects configuration updated!");
+  logger.success("Git projects updated!");
 }
 
-async function configureAll() {
-  while (true) {
-    const config = await select({
-      message: "What would you like to configure?",
-      choices: [
-        { name: "JIRA Settings", value: "jira" },
-        { name: "Git Projects", value: "git" },
-        { name: "Exit", value: "exit" },
-      ],
-    });
+async function addProject(projects: Project[]): Promise<void> {
+  logger.info("\nBranch name style examples:");
+  logger.log("1. prefix/issue-type/ticket-id-title");
+  logger.log("   Example: feat/feature/DC-123-add-new-feature");
+  logger.log("\n2. prefix/issue-type/ticket-id/title");
+  logger.log("   Example: feat/feature/DC-123/add-new-feature");
+  logger.log("\n3. issue-type/ticket-id/title");
+  logger.log("   Example: feature/DC-123/add-new-feature\n");
 
-    if (config === "exit") break;
+  const prefix = await input({
+    message: "Enter project prefix (e.g., feat, fix):",
+    default: "feat",
+  });
 
-    switch (config) {
-      case "jira":
-        await configureJira();
-        break;
-      case "git":
-        await configureGitProjects();
-        break;
-    }
+  const branchNameStyle = await select({
+    message: "Select branch name style:",
+    choices: [
+      { name: "Style 1: With prefix and hyphen", value: BranchNameStyle.PREFIX_TYPE_TICKET_TITLE },
+      { name: "Style 2: With prefix and slash", value: BranchNameStyle.PREFIX_TYPE_TICKET_SLASH_TITLE },
+      { name: "Style 3: Without prefix", value: BranchNameStyle.TYPE_TICKET_TITLE },
+    ],
+  });
 
-    const continueConfig = await select({
-      message: "Would you like to configure anything else?",
-      choices: [
-        { name: "Yes", value: true },
-        { name: "No", value: false },
-      ],
-    });
+  projects.push({ prefix, branchNameStyle });
+  logger.success("Project added!");
+}
 
-    if (!continueConfig) break;
+async function removeProject(projects: Project[]): Promise<void> {
+  const index = await select({
+    message: "Select project to remove:",
+    choices: projects.map((project, i) => ({
+      name: `${project.prefix || "No prefix"} (${project.branchNameStyle || "Default"})`,
+      value: i,
+    })),
+  });
+
+  projects.splice(index, 1);
+  logger.success("Project removed!");
+}
+
+export async function configMenu(): Promise<void> {
+  const section = await select({
+    message: "What would you like to configure?",
+    choices: [
+      { name: "JIRA Settings", value: "jira" },
+      { name: "Git Projects", value: "git" },
+      { name: "Back", value: "back" },
+    ],
+  });
+
+  switch (section) {
+    case "jira":
+      await configureJira();
+      break;
+    case "git":
+      await configureGit();
+      break;
   }
 }
-
-export { configureAll, configureJira };

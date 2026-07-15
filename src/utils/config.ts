@@ -14,8 +14,9 @@ class ConfigManager {
     const configDir = path.dirname(this.configPath);
     try {
       await fs.mkdir(configDir, { recursive: true });
-    } catch (error: any) {
-      if (error.code !== "EEXIST") throw error;
+    } catch (error) {
+      const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
+      if (code !== "EEXIST") throw error;
     }
   }
 
@@ -24,8 +25,9 @@ class ConfigManager {
       await this.ensureConfigDir();
       const data = await fs.readFile(this.configPath, "utf8");
       return JSON.parse(data);
-    } catch (error: any) {
-      if (error.code === "ENOENT") {
+    } catch (error) {
+      const code = error instanceof Error ? (error as NodeJS.ErrnoException).code : undefined;
+      if (code === "ENOENT") {
         return {
           jira: {
             baseUrl: "",
