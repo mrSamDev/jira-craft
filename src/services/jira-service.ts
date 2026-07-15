@@ -7,7 +7,7 @@ export class JiraService {
 
   constructor(baseUrl: string, username: string, token: string) {
     this.api = ky.create({
-      prefixUrl: baseUrl,
+      baseUrl: baseUrl,
       headers: {
         Accept: "application/json",
         Authorization: `Basic ${Buffer.from(`${username}:${token}`).toString("base64")}`,

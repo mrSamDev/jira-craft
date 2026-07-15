@@ -15,6 +15,8 @@ const BRANCH_TYPES = {
   Hotfix: "hotfix",
 } as const;
 
+type BranchType = (typeof BRANCH_TYPES)[keyof typeof BRANCH_TYPES];
+
 async function selectProject(projects: Project[]) {
   if (projects.length === 0) {
     return null;
@@ -57,7 +59,9 @@ export async function startWork(ticketId?: string): Promise<void> {
     logger.info("\nFetching JIRA issue details...");
     const issue = await jiraService.getIssue(ticketId);
 
-    let defaultType = issue.issueType ? gitService.toUrlFriendly(issue.issueType) : BRANCH_TYPES[issue.issueType as keyof typeof BRANCH_TYPES] || "task";
+    let defaultType: BranchType = issue.issueType
+      ? (gitService.toUrlFriendly(issue.issueType) as BranchType)
+      : BRANCH_TYPES[issue.issueType as keyof typeof BRANCH_TYPES] || "task";
 
     logger.info("\nJIRA Issue Details:");
     logger.log(`Title    : ${issue.title}`);

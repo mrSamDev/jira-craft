@@ -7,4 +7,7 @@ export default defineConfig({
   clean: true,
   fixedExtension: false,
   shims: true,
+  deps: {
+    onlyBundle: false,
+  },
 });
