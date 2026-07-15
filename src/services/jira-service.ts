@@ -38,7 +38,7 @@ export class JiraService {
       return {
         title: response.fields.summary,
         description: response.fields.description,
-        issueType: response.fields.issuetype.name.toLowerCase(),
+        issueType: response.fields.issuetype.name,
         priority: response.fields.priority.name,
       };
     } catch (error: unknown) {

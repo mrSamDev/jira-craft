@@ -2,20 +2,10 @@ import { select, input, confirm } from "@inquirer/prompts";
 import { JiraService } from "../services/jira-service.js";
 import { GitService } from "../services/git-service.js";
 import { configManager } from "../utils/config.js";
+import { BRANCH_TYPES, resolveBranchType } from "../utils/branch-types.js";
 import type { Project, StartWorkOptions } from "../types/index.js";
 import chalk from "chalk";
 import logger from "../utils/log.js";
-
-const BRANCH_TYPES = {
-  Story: "feature",
-  Bug: "bugfix",
-  Task: "task",
-  "Sub-task": "task",
-  Improvement: "improvement",
-  Hotfix: "hotfix",
-} as const;
-
-type BranchType = (typeof BRANCH_TYPES)[keyof typeof BRANCH_TYPES];
 
 async function selectProject(projects: Project[]) {
   if (projects.length === 0) return null;
@@ -28,13 +18,6 @@ async function selectProject(projects: Project[]) {
       value: p,
     })),
   });
-}
-
-function resolveBranchType(issueType: string, gitService: GitService, override?: string): BranchType {
-  if (override) return override as BranchType;
-  return BRANCH_TYPES[issueType as keyof typeof BRANCH_TYPES]
-    || (gitService.toUrlFriendly(issueType) as BranchType)
-    || "task";
 }
 
 export async function startWork(ticketId?: string, options: StartWorkOptions = {}): Promise<void> {
@@ -66,7 +49,7 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
   logger.info("\nFetching JIRA issue details...");
   const issue = await jiraService.getIssue(ticketId);
 
-  let branchType = resolveBranchType(issue.issueType, gitService, options.type);
+  let branchType = resolveBranchType(issue.issueType, options.type, gitService.toUrlFriendly.bind(gitService));
   let title = options.title || issue.title;
 
   logger.info("\nJIRA Issue Details:");
