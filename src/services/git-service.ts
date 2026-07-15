@@ -1,22 +1,17 @@
-import { exec } from "child_process";
+import { execFile } from "child_process";
 import { promisify } from "util";
 import { BranchNameStyle } from "../types/index.js";
 
-const execAsync = promisify(exec);
+const execAsync = promisify(execFile);
 
 export class GitService {
   async isGitRepository(): Promise<boolean> {
     try {
-      await execAsync("git rev-parse --is-inside-work-tree");
+      await execAsync("git", ["rev-parse", "--is-inside-work-tree"]);
       return true;
     } catch {
       return false;
     }
-  }
-
-  async getCurrentBranch(): Promise<string> {
-    const { stdout } = await execAsync("git branch --show-current");
-    return stdout.trim();
   }
 
   async createAndCheckoutBranch(branchName: string): Promise<void> {
@@ -25,7 +20,7 @@ export class GitService {
     }
 
     try {
-      await execAsync(`git checkout -b ${branchName}`);
+      await execAsync("git", ["checkout", "-b", branchName]);
     } catch (error) {
       throw new Error(`Failed to create branch: ${error instanceof Error ? error.message : String(error)}`);
     }
