@@ -2,7 +2,7 @@ import { select, input, confirm } from "@inquirer/prompts";
 import { JiraService } from "../services/jira-service.js";
 import { GitService } from "../services/git-service.js";
 import { configManager } from "../utils/config.js";
-import { BRANCH_TYPES, resolveBranchType } from "../utils/branch-types.js";
+import { BRANCH_TYPES, resolveBranchType, validateBranchType } from "../utils/branch-types.js";
 import type { Project, StartWorkOptions } from "../types/index.js";
 import { styleText } from "node:util";
 import logger from "../utils/log.js";
@@ -59,7 +59,7 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
 
   // Skip JIRA entirely when all overrides provided with dry-run
   if (options.dryRun && options.type && options.title) {
-    const name = gitService.formatBranchName({ type: options.type, ticketId, title: options.title });
+    const name = gitService.formatBranchName({ type: validateBranchType(options.type), ticketId, title: options.title });
     logger.info(`\nBranch name: ${styleText("bold", name)}`);
     logger.info("(dry-run: no branch created)\n");
     return;
@@ -94,7 +94,7 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
       });
 
       if (!options.type) {
-        branchType = await select({
+        branchType = await select<string>({
           message: "Select branch type:",
           choices: Object.entries(BRANCH_TYPES).map(([name, value]) => ({ name, value })),
           default: branchType,

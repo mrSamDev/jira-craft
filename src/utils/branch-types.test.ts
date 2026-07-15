@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveBranchType } from "./branch-types.js";
+import { resolveBranchType, validateBranchType } from "./branch-types.js";
 
 function toUrlFriendly(s: string): string {
   return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -32,4 +32,29 @@ test("resolveBranchType: unknown type falls back to url-friendly", () => {
 
 test("resolveBranchType: empty type defaults to task", () => {
   assert.equal(resolveBranchType("", undefined, toUrlFriendly), "task");
+});
+
+test("resolveBranchType: rejects invalid override type", () => {
+  assert.throws(
+    () => resolveBranchType("Story", "not-a-real-type", toUrlFriendly),
+    /Invalid branch type 'not-a-real-type'/,
+  );
+});
+
+test("resolveBranchType: accepts valid override", () => {
+  assert.equal(resolveBranchType("Story", "hotfix", toUrlFriendly), "hotfix");
+});
+
+test("validateBranchType: returns valid type unchanged", () => {
+  assert.equal(validateBranchType("feature"), "feature");
+  assert.equal(validateBranchType("bugfix"), "bugfix");
+});
+
+test("validateBranchType: throws listing valid types for invalid input", () => {
+  assert.throws(
+    () => validateBranchType("banana"),
+    (err: Error) => /Invalid branch type 'banana'/.test(err.message)
+      && err.message.includes("feature")
+      && err.message.includes("hotfix"),
+  );
 });
