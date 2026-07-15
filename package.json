@@ -2,6 +2,8 @@
   "name": "jira-craft",
   "version": "1.0.0",
   "description": "Development workflow CLI for jira and git",
+  "license": "MIT",
+  "author": "Sijo Sam",
   "type": "module",
   "main": "dist/cli.js",
   "bin": {
