@@ -6,7 +6,6 @@ interface JiraConfig {
 
 export interface JiraIssue {
   title: string;
-  description: string;
   issueType: string;
   priority: string;
 }
@@ -14,7 +13,6 @@ export interface JiraIssue {
 export interface JiraResponse {
   fields: {
     summary: string;
-    description: string;
     issuetype: {
       name: string;
     };
