@@ -7,7 +7,7 @@ import type { Project, StartWorkOptions } from "../types/index.js";
 import { styleText } from "node:util";
 import logger from "../utils/log.js";
 
-async function selectProject(projects: Project[]) {
+export async function selectProject(projects: Project[]) {
   if (projects.length === 0) return null;
   if (projects.length === 1) return projects[0];
 
@@ -43,7 +43,7 @@ async function createOrCheckoutBranch(gitService: GitService, branchName: string
   logger.success(`\n✓ Switched to existing branch: ${styleText("bold", branchName)}`);
 }
 
-export async function startWork(ticketId?: string, options: StartWorkOptions = {}): Promise<void> {
+export async function startWork(ticketId?: string, options: StartWorkOptions = {}): Promise<string | undefined> {
   const gitService = new GitService();
 
   if (!(await gitService.isGitRepository())) {
@@ -62,7 +62,7 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
     const name = gitService.formatBranchName({ type: validateBranchType(options.type), ticketId, title: options.title });
     logger.info(`\nBranch name: ${styleText("bold", name)}`);
     logger.info("(dry-run: no branch created)\n");
-    return;
+    return name;
   }
 
   const config = await configManager.load();
@@ -114,7 +114,7 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
   if (options.dryRun) {
     logger.info(`\nBranch name: ${styleText("bold", branchName)}`);
     logger.info("(dry-run: no branch created)\n");
-    return;
+    return branchName;
   }
 
   await createOrCheckoutBranch(gitService, branchName);
