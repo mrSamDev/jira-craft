@@ -1,5 +1,5 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { JiraService } from "./jira-service.js";
 
 const JIRA_JSON = (issueKey: string) =>
@@ -45,20 +45,14 @@ test("getIssue: 401 maps to invalid credentials message", async () => {
 test("getIssue: 404 maps to not-found message including the issue key", async () => {
   const service = new JiraService("https://example.atlassian.net", "u", "t", fakeFetch("{}", 404));
 
-  await assert.rejects(
-    () => service.getIssue("DC-404"),
-    /JIRA issue DC-404 not found\./,
-  );
+  await assert.rejects(() => service.getIssue("DC-404"), /JIRA issue DC-404 not found\./);
 });
 
 test("getIssue: other non-2xx maps to generic JIRA API error with status", async () => {
   // 403 is not in ky's default retry statusCodes, so this stays instant (no backoff).
   const service = new JiraService("https://example.atlassian.net", "u", "t", fakeFetch("{}", 403));
 
-  await assert.rejects(
-    () => service.getIssue("DC-3"),
-    /JIRA API error: 403/,
-  );
+  await assert.rejects(() => service.getIssue("DC-3"), /JIRA API error: 403/);
 });
 
 test("getIssue: network failure maps to failed-to-fetch message", async () => {

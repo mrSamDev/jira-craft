@@ -1,8 +1,8 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
 import { ConfigManager } from "./config.js";
 
 async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {
@@ -30,7 +30,10 @@ test("load: returns default config when file does not exist", async () => {
 test("save then load roundtrips the config", async () => {
   await withTempDir(async (dir) => {
     const cm = new ConfigManager(join(dir, "config.json"));
-    await cm.save({ jira: { baseUrl: "https://x.atlassian.net", username: "u", token: "t" }, git: { projects: [] } });
+    await cm.save({
+      jira: { baseUrl: "https://x.atlassian.net", username: "u", token: "t" },
+      git: { projects: [] },
+    });
     const loaded = await cm.load();
     assert.equal(loaded.jira.baseUrl, "https://x.atlassian.net");
     assert.equal(loaded.jira.token, "t");
@@ -41,7 +44,10 @@ test("save then load roundtrips the config", async () => {
 test("updateSection: merges partial values into an existing section", async () => {
   await withTempDir(async (dir) => {
     const cm = new ConfigManager(join(dir, "config.json"));
-    await cm.save({ jira: { baseUrl: "https://x", username: "u", token: "t" }, git: { projects: [] } });
+    await cm.save({
+      jira: { baseUrl: "https://x", username: "u", token: "t" },
+      git: { projects: [] },
+    });
     const updated = await cm.updateSection("jira", { token: "new-token" });
     assert.equal(updated.jira.token, "new-token");
     assert.equal(updated.jira.username, "u"); // preserved
@@ -62,7 +68,11 @@ test("updateSection: replaces git projects list", async () => {
 test("updateSection: creates the section when no config file exists yet", async () => {
   await withTempDir(async (dir) => {
     const cm = new ConfigManager(join(dir, "nested", "config.json"));
-    const updated = await cm.updateSection("jira", { baseUrl: "https://y", username: "u2", token: "t2" });
+    const updated = await cm.updateSection("jira", {
+      baseUrl: "https://y",
+      username: "u2",
+      token: "t2",
+    });
     assert.equal(updated.jira.baseUrl, "https://y");
     // persisted to disk
     const reloaded = await cm.load();

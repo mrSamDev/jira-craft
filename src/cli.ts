@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { Command } from "commander";
 import { select } from "@inquirer/prompts";
-import { configureJira, configureGit, configMenu } from "./commands/config.js";
-import { showConfig } from "./commands/show.js";
+import { Command } from "commander";
+import { configMenu, configureGit, configureJira } from "./commands/config.js";
 import { init } from "./commands/init.js";
+import { showConfig } from "./commands/show.js";
 import { startWork } from "./programs/start-work.js";
 import type { StartWorkOptions } from "./types/index.js";
 import logger from "./utils/log.js";
@@ -81,24 +81,12 @@ program
     }
   });
 
-const configCmd = program
-  .command("config")
-  .description("Configure settings")
-  .action(configMenu);
+const configCmd = program.command("config").description("Configure settings").action(configMenu);
 
-configCmd
-  .command("jira")
-  .description("Configure JIRA credentials")
-  .action(configureJira);
+configCmd.command("jira").description("Configure JIRA credentials").action(configureJira);
 
-configCmd
-  .command("git")
-  .description("Configure git projects")
-  .action(configureGit);
+configCmd.command("git").description("Configure git projects").action(configureGit);
 
-program
-  .command("show")
-  .description("Show current configuration")
-  .action(showConfig);
+program.command("show").description("Show current configuration").action(showConfig);
 
 program.parse();

@@ -1,6 +1,6 @@
-import os from "os";
-import path from "path";
-import fs from "fs/promises";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import type { Config } from "../types";
 
 export class ConfigManager {
@@ -48,7 +48,10 @@ export class ConfigManager {
     await fs.writeFile(this.configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
   }
 
-  async updateSection<K extends keyof Config>(section: K, values: Partial<Config[K]>): Promise<Config> {
+  async updateSection<K extends keyof Config>(
+    section: K,
+    values: Partial<Config[K]>,
+  ): Promise<Config> {
     const config = await this.load();
     config[section] = { ...config[section], ...values };
     await this.save(config);

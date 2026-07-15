@@ -1,9 +1,13 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import { resolveBranchType, validateBranchType } from "./branch-types.js";
 
 function toUrlFriendly(s: string): string {
-  return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 test("resolveBranchType: maps Story to feature", () => {
@@ -53,8 +57,9 @@ test("validateBranchType: returns valid type unchanged", () => {
 test("validateBranchType: throws listing valid types for invalid input", () => {
   assert.throws(
     () => validateBranchType("banana"),
-    (err: Error) => /Invalid branch type 'banana'/.test(err.message)
-      && err.message.includes("feature")
-      && err.message.includes("hotfix"),
+    (err: Error) =>
+      /Invalid branch type 'banana'/.test(err.message) &&
+      err.message.includes("feature") &&
+      err.message.includes("hotfix"),
   );
 });

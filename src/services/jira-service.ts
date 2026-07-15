@@ -1,7 +1,7 @@
-import ky, { isHTTPError } from "ky";
 import type { Options } from "ky";
-import { configManager } from "../utils/config";
+import ky, { isHTTPError } from "ky";
 import type { JiraIssue, JiraResponse } from "../types";
+import { configManager } from "../utils/config";
 
 type FetchFn = NonNullable<Options["fetch"]>;
 
@@ -67,5 +67,7 @@ export function mapJiraError(error: unknown, issueKey: string): Error {
         return new Error(`JIRA API error: ${status}`);
     }
   }
-  return new Error(`Failed to fetch JIRA issue: ${error instanceof Error ? error.message : String(error)}`);
+  return new Error(
+    `Failed to fetch JIRA issue: ${error instanceof Error ? error.message : String(error)}`,
+  );
 }

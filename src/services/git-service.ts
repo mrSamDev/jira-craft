@@ -1,5 +1,5 @@
-import { execFile } from "child_process";
-import { promisify } from "util";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { BranchNameStyle } from "../types/index.js";
 
 const execAsync = promisify(execFile);
@@ -27,13 +27,17 @@ export class GitService {
     try {
       await execAsync("git", ["checkout", branchName]);
     } catch (error) {
-      throw new Error(`Failed to checkout branch: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(
+        `Failed to checkout branch: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
   async createAndCheckoutBranch(branchName: string): Promise<void> {
     if (!(await this.isGitRepository())) {
-      throw new Error("Not a git repository. Please run this command from within a git repository.");
+      throw new Error(
+        "Not a git repository. Please run this command from within a git repository.",
+      );
     }
 
     if (await this.branchExists(branchName)) {
@@ -43,11 +47,19 @@ export class GitService {
     try {
       await execAsync("git", ["checkout", "-b", branchName]);
     } catch (error) {
-      throw new Error(`Failed to create branch: ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(
+        `Failed to create branch: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
-  formatBranchName(params: { prefix?: string; type: string; ticketId: string; title: string; style?: BranchNameStyle }): string {
+  formatBranchName(params: {
+    prefix?: string;
+    type: string;
+    ticketId: string;
+    title: string;
+    style?: BranchNameStyle;
+  }): string {
     const { prefix, type, ticketId, title, style = BranchNameStyle.TYPE_TICKET_TITLE } = params;
 
     const formattedTitle = title
@@ -59,12 +71,14 @@ export class GitService {
 
     switch (style) {
       case BranchNameStyle.PREFIX_TYPE_TICKET_TITLE:
-        return prefix ? `${prefix}/${type}/${ticketId}-${formattedTitle}` : `${type}/${ticketId}-${formattedTitle}`;
+        return prefix
+          ? `${prefix}/${type}/${ticketId}-${formattedTitle}`
+          : `${type}/${ticketId}-${formattedTitle}`;
 
       case BranchNameStyle.PREFIX_TYPE_TICKET_SLASH_TITLE:
-        return prefix ? `${prefix}/${type}/${ticketId}/${formattedTitle}` : `${type}/${ticketId}/${formattedTitle}`;
-
-      case BranchNameStyle.TYPE_TICKET_TITLE:
+        return prefix
+          ? `${prefix}/${type}/${ticketId}/${formattedTitle}`
+          : `${type}/${ticketId}/${formattedTitle}`;
       default:
         return `${type}/${ticketId}/${formattedTitle}`;
     }

@@ -1,7 +1,7 @@
-import { select, input, password } from "@inquirer/prompts";
-import { configManager } from "../utils/config.js";
-import { BranchNameStyle } from "../types/index.js";
+import { input, password, select } from "@inquirer/prompts";
 import type { Project } from "../types/index.js";
+import { BranchNameStyle } from "../types/index.js";
+import { configManager } from "../utils/config.js";
 import logger from "../utils/log.js";
 
 export async function configureJira(): Promise<void> {
@@ -32,7 +32,9 @@ export async function configureGit(): Promise<void> {
       logger.log("No projects configured");
     } else {
       projects.forEach((project, index) => {
-        logger.log(`${index + 1}. ${project.prefix || "No prefix"} (${project.branchNameStyle || "Default"})`);
+        logger.log(
+          `${index + 1}. ${project.prefix || "No prefix"} (${project.branchNameStyle || "Default"})`,
+        );
       });
     }
 
@@ -72,7 +74,10 @@ async function addProject(projects: Project[]): Promise<void> {
     message: "Select branch name style:",
     choices: [
       { name: "Style 1: With prefix and hyphen", value: BranchNameStyle.PREFIX_TYPE_TICKET_TITLE },
-      { name: "Style 2: With prefix and slash", value: BranchNameStyle.PREFIX_TYPE_TICKET_SLASH_TITLE },
+      {
+        name: "Style 2: With prefix and slash",
+        value: BranchNameStyle.PREFIX_TYPE_TICKET_SLASH_TITLE,
+      },
       { name: "Style 3: Without prefix", value: BranchNameStyle.TYPE_TICKET_TITLE },
     ],
   });

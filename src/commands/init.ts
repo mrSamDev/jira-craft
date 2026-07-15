@@ -1,13 +1,15 @@
 import { confirm } from "@inquirer/prompts";
-import { configureJira, configureGit } from "./config.js";
 import logger from "../utils/log.js";
+import { configureGit, configureJira } from "./config.js";
 
 export async function init(): Promise<void> {
   logger.info("\n🚀 Welcome to JiraCraft!");
   logger.info("Let's get you set up.\n");
 
   logger.info("You'll need your JIRA base URL, email, and API token.");
-  logger.log("Get your API token at: https://id.atlassian.com/manage-profile/security/api-tokens\n");
+  logger.log(
+    "Get your API token at: https://id.atlassian.com/manage-profile/security/api-tokens\n",
+  );
 
   await configureJira();
 

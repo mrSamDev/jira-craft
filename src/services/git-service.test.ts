@@ -1,10 +1,10 @@
-import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "fs/promises";
-import { execFile } from "child_process";
-import { promisify } from "util";
-import { tmpdir } from "os";
-import path from "path";
+import { execFile } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { promisify } from "node:util";
 import { GitService } from "./git-service.js";
 
 const exec = promisify(execFile);

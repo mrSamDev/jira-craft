@@ -1,10 +1,10 @@
-import { select, input, confirm } from "@inquirer/prompts";
-import { JiraService } from "../services/jira-service.js";
-import { GitService } from "../services/git-service.js";
-import { configManager } from "../utils/config.js";
-import { BRANCH_TYPES, resolveBranchType, validateBranchType } from "../utils/branch-types.js";
-import type { Project, StartWorkOptions } from "../types/index.js";
 import { styleText } from "node:util";
+import { confirm, input, select } from "@inquirer/prompts";
+import { GitService } from "../services/git-service.js";
+import { JiraService } from "../services/jira-service.js";
+import type { Project, StartWorkOptions } from "../types/index.js";
+import { BRANCH_TYPES, resolveBranchType, validateBranchType } from "../utils/branch-types.js";
+import { configManager } from "../utils/config.js";
 import logger from "../utils/log.js";
 
 export async function selectProject(projects: Project[]) {
@@ -43,7 +43,10 @@ async function createOrCheckoutBranch(gitService: GitService, branchName: string
   logger.success(`\n✓ Switched to existing branch: ${styleText("bold", branchName)}`);
 }
 
-export async function startWork(ticketId?: string, options: StartWorkOptions = {}): Promise<string | undefined> {
+export async function startWork(
+  ticketId?: string,
+  options: StartWorkOptions = {},
+): Promise<string | undefined> {
   const gitService = new GitService();
 
   if (!(await gitService.isGitRepository())) {
@@ -59,7 +62,11 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
 
   // Skip JIRA entirely when all overrides provided with dry-run
   if (options.dryRun && options.type && options.title) {
-    const name = gitService.formatBranchName({ type: validateBranchType(options.type), ticketId, title: options.title });
+    const name = gitService.formatBranchName({
+      type: validateBranchType(options.type),
+      ticketId,
+      title: options.title,
+    });
     logger.info(`\nBranch name: ${styleText("bold", name)}`);
     logger.info("(dry-run: no branch created)\n");
     return name;
@@ -72,7 +79,11 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
   logger.info("\nFetching JIRA issue details...");
   const issue = await jiraService.getIssue(ticketId);
 
-  let branchType = resolveBranchType(issue.issueType, options.type, gitService.toUrlFriendly.bind(gitService));
+  let branchType = resolveBranchType(
+    issue.issueType,
+    options.type,
+    gitService.toUrlFriendly.bind(gitService),
+  );
   let title = options.title || issue.title;
 
   logger.info("\nJIRA Issue Details:");

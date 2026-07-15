@@ -21,11 +21,13 @@
     "dev": "tsx src/cli.ts",
     "test": "node --import tsx --test src/**/*.test.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome check --write",
     "prepare": "npm run build"
   },
   "//": "Runtime libs (commander, ky, @inquirer/prompts) are bundled into dist/ by tsdown, so the published package is self-contained with zero runtime dependencies. They live in devDependencies because consumers never need to install them.",
-  "dependencies": {},
   "devDependencies": {
+    "@biomejs/biome": "^2.5.3",
     "@inquirer/prompts": "^8.5.2",
     "@types/node": "^26.1.1",
     "commander": "^15.0.0",
