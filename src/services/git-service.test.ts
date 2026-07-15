@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
+import { BranchExistsError } from "./errors.js";
 import { GitService } from "./git-service.js";
 
 const exec = promisify(execFile);
@@ -18,68 +19,57 @@ async function setupRepo(): Promise<string> {
   return dir;
 }
 
-test("createAndCheckoutBranch: does not expand shell metacharacters", async () => {
+async function withRepo<T>(fn: (dir: string, git: GitService) => Promise<T>): Promise<T> {
   const dir = await setupRepo();
-  const git = new GitService();
-  process.chdir(dir);
-
   try {
+    return await fn(dir, new GitService(dir));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test("createAndCheckoutBranch: does not expand shell metacharacters", async () => {
+  await withRepo(async (dir, git) => {
     await git.createAndCheckoutBranch("feature/$(whoami)/test");
     const { stdout } = await exec("git", ["branch", "--show-current"], { cwd: dir });
     assert.equal(stdout.trim(), "feature/$(whoami)/test", "shell expansion occurred");
-  } finally {
-    process.chdir("/");
-    await rm(dir, { recursive: true, force: true });
-  }
+  });
 });
 
 test("createAndCheckoutBranch: creates valid branch", async () => {
-  const dir = await setupRepo();
-  const git = new GitService();
-  process.chdir(dir);
-
-  try {
+  await withRepo(async (dir, git) => {
     await git.createAndCheckoutBranch("feature/DC-123/add-dark-mode");
     const { stdout } = await exec("git", ["branch", "--show-current"], { cwd: dir });
     assert.equal(stdout.trim(), "feature/DC-123/add-dark-mode");
-  } finally {
-    process.chdir("/");
-    await rm(dir, { recursive: true, force: true });
-  }
+  });
 });
 
-test("createAndCheckoutBranch: throws clear error when branch exists", async () => {
-  const dir = await setupRepo();
-  const git = new GitService();
-  process.chdir(dir);
-
-  try {
+test("createAndCheckoutBranch: throws BranchExistsError when branch exists", async () => {
+  await withRepo(async (_dir, git) => {
     await git.createAndCheckoutBranch("feature/DC-123/test");
     await assert.rejects(
       () => git.createAndCheckoutBranch("feature/DC-123/test"),
-      /already exists/,
+      (err: unknown) => err instanceof BranchExistsError && err.code === "BRANCH_EXISTS",
     );
-  } finally {
-    process.chdir("/");
-    await rm(dir, { recursive: true, force: true });
-  }
+  });
 });
 
 test("checkoutBranch: switches to existing branch", async () => {
-  const dir = await setupRepo();
-  const git = new GitService();
-  process.chdir(dir);
-
-  try {
+  await withRepo(async (dir, git) => {
     await git.createAndCheckoutBranch("feature/DC-123/test");
     await exec("git", ["checkout", "master"], { cwd: dir });
     await git.checkoutBranch("feature/DC-123/test");
     const { stdout } = await exec("git", ["branch", "--show-current"], { cwd: dir });
     assert.equal(stdout.trim(), "feature/DC-123/test");
-  } finally {
-    process.chdir("/");
-    await rm(dir, { recursive: true, force: true });
-  }
+  });
+});
+
+test("isGitRepository: true inside a repo, false outside", async () => {
+  await withRepo(async (dir, git) => {
+    assert.equal(await git.isGitRepository(), true);
+    assert.equal(await new GitService(tmpdir()).isGitRepository(), false);
+    void dir;
+  });
 });
 
 test("formatBranchName: sanitizes title to url-friendly slug", () => {

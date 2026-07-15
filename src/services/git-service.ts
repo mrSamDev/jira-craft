@@ -1,13 +1,20 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { BranchNameStyle } from "../types/index.js";
+import { BranchExistsError } from "./errors.js";
 
 const execAsync = promisify(execFile);
 
 export class GitService {
+  private readonly cwd: string;
+
+  constructor(cwd: string = process.cwd()) {
+    this.cwd = cwd;
+  }
+
   async isGitRepository(): Promise<boolean> {
     try {
-      await execAsync("git", ["rev-parse", "--is-inside-work-tree"]);
+      await execAsync("git", ["rev-parse", "--is-inside-work-tree"], { cwd: this.cwd });
       return true;
     } catch {
       return false;
@@ -16,7 +23,9 @@ export class GitService {
 
   async branchExists(branchName: string): Promise<boolean> {
     try {
-      await execAsync("git", ["rev-parse", "--verify", `refs/heads/${branchName}`]);
+      await execAsync("git", ["rev-parse", "--verify", `refs/heads/${branchName}`], {
+        cwd: this.cwd,
+      });
       return true;
     } catch {
       return false;
@@ -25,7 +34,7 @@ export class GitService {
 
   async checkoutBranch(branchName: string): Promise<void> {
     try {
-      await execAsync("git", ["checkout", branchName]);
+      await execAsync("git", ["checkout", branchName], { cwd: this.cwd });
     } catch (error) {
       throw new Error(
         `Failed to checkout branch: ${error instanceof Error ? error.message : String(error)}`,
@@ -41,11 +50,11 @@ export class GitService {
     }
 
     if (await this.branchExists(branchName)) {
-      throw new Error(`Branch '${branchName}' already exists.`);
+      throw new BranchExistsError(branchName);
     }
 
     try {
-      await execAsync("git", ["checkout", "-b", branchName]);
+      await execAsync("git", ["checkout", "-b", branchName], { cwd: this.cwd });
     } catch (error) {
       throw new Error(
         `Failed to create branch: ${error instanceof Error ? error.message : String(error)}`,

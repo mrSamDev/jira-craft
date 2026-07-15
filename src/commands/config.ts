@@ -4,18 +4,26 @@ import { BranchNameStyle } from "../types/index.js";
 import { configManager } from "../utils/config.js";
 import logger from "../utils/log.js";
 
+/** inquirer validate callback: reject empty/whitespace, accept anything else. */
+export function required(message: string) {
+  return (value: string) => (value.trim() !== "" ? true : message);
+}
+
 export async function configureJira(): Promise<void> {
   const baseUrl = await input({
     message: "Enter your JIRA base URL:",
     default: "https://your-domain.atlassian.net",
+    validate: required("JIRA base URL is required"),
   });
 
   const username = await input({
     message: "Enter your JIRA username (email):",
+    validate: required("JIRA username is required"),
   });
 
   const token = await password({
     message: "Enter your JIRA API token:",
+    validate: required("JIRA API token is required"),
   });
 
   await configManager.updateSection("jira", { baseUrl, username, token });
