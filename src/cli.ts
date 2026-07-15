@@ -17,7 +17,7 @@ const program = new Command();
 program
   .name("jiracraft")
   .description("JIRA ticket to Git branch creation CLI")
-  .version("1.0.0");
+  .version(process.env.JC_VERSION || "dev");
 
 program.action(async () => {
   while (true) {

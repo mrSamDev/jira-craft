@@ -1,4 +1,7 @@
 import { defineConfig } from "tsdown";
+import { readFileSync } from "node:fs";
+
+const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 
 export default defineConfig({
   entry: ["src/cli.ts"],
@@ -9,5 +12,8 @@ export default defineConfig({
   shims: true,
   deps: {
     onlyBundle: false,
+  },
+  define: {
+    "process.env.JC_VERSION": JSON.stringify(pkg.version),
   },
 });
