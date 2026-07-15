@@ -20,8 +20,10 @@
     "start": "node dist/cli.js",
     "dev": "tsx src/cli.ts",
     "test": "node --import tsx --test src/**/*.test.ts",
+    "typecheck": "tsc --noEmit",
     "prepare": "npm run build"
   },
+  "//": "Runtime libs (commander, ky, @inquirer/prompts) are bundled into dist/ by tsdown, so the published package is self-contained with zero runtime dependencies. They live in devDependencies because consumers never need to install them.",
   "dependencies": {},
   "devDependencies": {
     "@inquirer/prompts": "^8.5.2",
