@@ -20,6 +20,29 @@ async function selectProject(projects: Project[]) {
   });
 }
 
+async function createOrCheckoutBranch(gitService: GitService, branchName: string): Promise<void> {
+  try {
+    await gitService.createAndCheckoutBranch(branchName);
+    logger.success(`\n✓ Created and checked out branch: ${chalk.bold(branchName)}`);
+    return;
+  } catch (e) {
+    if (!(e instanceof Error) || !e.message.includes("already exists")) throw e;
+  }
+
+  const checkout = await confirm({
+    message: `Branch '${branchName}' already exists. Checkout existing branch?`,
+    default: true,
+  });
+
+  if (!checkout) {
+    logger.info("Branch not created. Override the title with --title to use a different name.\n");
+    return;
+  }
+
+  await gitService.checkoutBranch(branchName);
+  logger.success(`\n✓ Switched to existing branch: ${chalk.bold(branchName)}`);
+}
+
 export async function startWork(ticketId?: string, options: StartWorkOptions = {}): Promise<void> {
   const gitService = new GitService();
 
@@ -94,9 +117,8 @@ export async function startWork(ticketId?: string, options: StartWorkOptions = {
     return;
   }
 
-  await gitService.createAndCheckoutBranch(branchName);
+  await createOrCheckoutBranch(gitService, branchName);
 
-  logger.success(`\n✓ Created and checked out branch: ${chalk.bold(branchName)}`);
   logger.info("\nNext steps:");
   logger.log("1. Start making your changes");
   logger.log(`2. Push: ${chalk.cyan(`git push -u origin ${branchName}`)}`);

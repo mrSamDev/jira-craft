@@ -21,14 +21,10 @@ async function setupRepo(): Promise<string> {
 test("createAndCheckoutBranch: does not expand shell metacharacters", async () => {
   const dir = await setupRepo();
   const git = new GitService();
-
   process.chdir(dir);
 
   try {
-    // $(whoami) would expand to username in a shell.
-    // With execFile (no shell), git creates a literal branch name.
     await git.createAndCheckoutBranch("feature/$(whoami)/test");
-
     const { stdout } = await exec("git", ["branch", "--show-current"], { cwd: dir });
     assert.equal(stdout.trim(), "feature/$(whoami)/test", "shell expansion occurred");
   } finally {
@@ -40,13 +36,46 @@ test("createAndCheckoutBranch: does not expand shell metacharacters", async () =
 test("createAndCheckoutBranch: creates valid branch", async () => {
   const dir = await setupRepo();
   const git = new GitService();
-
   process.chdir(dir);
 
   try {
     await git.createAndCheckoutBranch("feature/DC-123/add-dark-mode");
     const { stdout } = await exec("git", ["branch", "--show-current"], { cwd: dir });
     assert.equal(stdout.trim(), "feature/DC-123/add-dark-mode");
+  } finally {
+    process.chdir("/");
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("createAndCheckoutBranch: throws clear error when branch exists", async () => {
+  const dir = await setupRepo();
+  const git = new GitService();
+  process.chdir(dir);
+
+  try {
+    await git.createAndCheckoutBranch("feature/DC-123/test");
+    await assert.rejects(
+      () => git.createAndCheckoutBranch("feature/DC-123/test"),
+      /already exists/,
+    );
+  } finally {
+    process.chdir("/");
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("checkoutBranch: switches to existing branch", async () => {
+  const dir = await setupRepo();
+  const git = new GitService();
+  process.chdir(dir);
+
+  try {
+    await git.createAndCheckoutBranch("feature/DC-123/test");
+    await exec("git", ["checkout", "master"], { cwd: dir });
+    await git.checkoutBranch("feature/DC-123/test");
+    const { stdout } = await exec("git", ["branch", "--show-current"], { cwd: dir });
+    assert.equal(stdout.trim(), "feature/DC-123/test");
   } finally {
     process.chdir("/");
     await rm(dir, { recursive: true, force: true });

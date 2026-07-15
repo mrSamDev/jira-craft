@@ -14,9 +14,30 @@ export class GitService {
     }
   }
 
+  async branchExists(branchName: string): Promise<boolean> {
+    try {
+      await execAsync("git", ["rev-parse", "--verify", `refs/heads/${branchName}`]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async checkoutBranch(branchName: string): Promise<void> {
+    try {
+      await execAsync("git", ["checkout", branchName]);
+    } catch (error) {
+      throw new Error(`Failed to checkout branch: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
   async createAndCheckoutBranch(branchName: string): Promise<void> {
     if (!(await this.isGitRepository())) {
       throw new Error("Not a git repository. Please run this command from within a git repository.");
+    }
+
+    if (await this.branchExists(branchName)) {
+      throw new Error(`Branch '${branchName}' already exists.`);
     }
 
     try {
