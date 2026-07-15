@@ -3,11 +3,11 @@ import path from "path";
 import fs from "fs/promises";
 import type { Config } from "../types";
 
-class ConfigManager {
+export class ConfigManager {
   private configPath: string;
 
-  constructor() {
-    this.configPath = path.join(os.homedir(), ".jiracraft", "config.json");
+  constructor(configPath?: string) {
+    this.configPath = configPath ?? path.join(os.homedir(), ".jiracraft", "config.json");
   }
 
   private async ensureConfigDir(): Promise<void> {
