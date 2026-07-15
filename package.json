@@ -11,11 +11,9 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc && node scripts/fix-imports.js",
+    "build": "tsdown",
     "start": "node dist/cli.js",
     "dev": "tsx src/cli.ts",
-    "clean": "rimraf dist",
-    "prebuild": "npm run clean",
     "prepare": "npm run build"
   },
   "dependencies": {
@@ -26,8 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.17.9",
-    "rimraf": "^5.0.0",
-    "ts-node": "^10.9.2",
+    "tsdown": "^0.22.7",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   }

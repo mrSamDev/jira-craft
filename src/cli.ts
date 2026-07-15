@@ -15,6 +15,7 @@ async function promptUserChoices(): Promise<void> {
       { name: "Display Options & Configuration", value: "display" },
       { name: "Configure Settings", value: "config" },
       { name: "Start Work on JIRA Ticket", value: "start-work" },
+      { name: "Delete project", value: "delete-project" },
       { name: "Exit", value: "exit" },
     ],
   });
