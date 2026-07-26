@@ -107,12 +107,27 @@ async function removeProject(projects: Project[]): Promise<void> {
   logger.success("Project removed!");
 }
 
+export async function configureCommit(): Promise<void> {
+  const config = await configManager.load();
+
+  const harnessCommand = await input({
+    message: "Enter AI harness command template (use {prompt} as placeholder):",
+    default: config.commit?.harnessCommand || 'claude -p "{prompt}"',
+    validate: (v) =>
+      v.includes("{prompt}") || 'Command template must include "{prompt}" placeholder',
+  });
+
+  await configManager.updateSection("commit", { harnessCommand });
+  logger.success("Commit validation configuration updated!");
+}
+
 export async function configMenu(): Promise<void> {
   const section = await select({
     message: "What would you like to configure?",
     choices: [
       { name: "JIRA Settings", value: "jira" },
       { name: "Git Projects", value: "git" },
+      { name: "AI Harness (commit validation)", value: "commit" },
       { name: "Back", value: "back" },
     ],
   });
@@ -123,6 +138,9 @@ export async function configMenu(): Promise<void> {
       break;
     case "git":
       await configureGit();
+      break;
+    case "commit":
+      await configureCommit();
       break;
   }
 }

@@ -43,6 +43,7 @@ export class JiraService {
         title: response.fields.summary,
         issueType: response.fields.issuetype.name,
         priority: response.fields.priority.name,
+        descriptionRaw: response.fields.description,
       };
     } catch (error: unknown) {
       throw mapJiraError(error, issueKey);

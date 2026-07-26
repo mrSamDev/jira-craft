@@ -93,6 +93,29 @@ export class GitService {
     }
   }
 
+  async getCurrentBranch(): Promise<string> {
+    try {
+      const { stdout } = await execAsync("git", ["branch", "--show-current"], { cwd: this.cwd });
+      return stdout.trim();
+    } catch (error) {
+      throw new Error(
+        `Failed to get current branch: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  async getDiff(staged: boolean = true): Promise<string> {
+    const args = staged ? ["diff", "--staged"] : ["diff"];
+    try {
+      const { stdout } = await execAsync("git", args, { cwd: this.cwd });
+      return stdout;
+    } catch (error) {
+      throw new Error(
+        `Failed to get diff: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
   toUrlFriendly(str: string) {
     return str
       .toLowerCase()

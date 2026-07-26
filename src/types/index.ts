@@ -8,6 +8,7 @@ export interface JiraIssue {
   title: string;
   issueType: string;
   priority: string;
+  descriptionRaw?: unknown;
 }
 
 export interface JiraResponse {
@@ -19,6 +20,7 @@ export interface JiraResponse {
     priority: {
       name: string;
     };
+    description?: unknown;
   };
 }
 
@@ -43,7 +45,12 @@ export interface StartWorkOptions {
   dryRun?: boolean;
 }
 
+export interface CommitConfig {
+  harnessCommand?: string;
+}
+
 export interface Config {
   jira: JiraConfig;
   git: GitConfig;
+  commit?: CommitConfig;
 }

@@ -28,6 +28,61 @@ async function withRepo<T>(fn: (dir: string, git: GitService) => Promise<T>): Pr
   }
 }
 
+test("getCurrentBranch: returns current branch name", async () => {
+  await withRepo(async (dir, git) => {
+    await git.createAndCheckoutBranch("feature/DC-123/test");
+    const branch = await git.getCurrentBranch();
+    assert.equal(branch, "feature/DC-123/test");
+  });
+});
+
+test("getCurrentBranch: returns master/main on default branch", async () => {
+  await withRepo(async (dir, git) => {
+    const branch = await git.getCurrentBranch();
+    assert.ok(branch === "master" || branch === "main");
+  });
+});
+
+test("getDiff: returns empty string when no staged changes", async () => {
+  await withRepo(async (dir, git) => {
+    const diff = await git.getDiff();
+    assert.equal(diff, "");
+  });
+});
+
+test("getDiff: returns diff for staged changes", async () => {
+  await withRepo(async (dir, git) => {
+    const { writeFile } = await import("node:fs/promises");
+    const { execFile } = await import("node:child_process");
+    const exec = promisify(execFile);
+
+    await writeFile(path.join(dir, "test.txt"), "hello");
+    await exec("git", ["add", "test.txt"], { cwd: dir });
+
+    const diff = await git.getDiff();
+    assert.ok(diff.includes("test.txt"));
+    assert.ok(diff.includes("hello"));
+  });
+});
+
+test("getDiff: unstaged diff with staged=false", async () => {
+  await withRepo(async (dir, git) => {
+    const { writeFile } = await import("node:fs/promises");
+    const { execFile } = await import("node:child_process");
+    const exec = promisify(execFile);
+
+    // Write, stage, then modify to create an unstaged change
+    await writeFile(path.join(dir, "test.txt"), "hello");
+    await exec("git", ["add", "test.txt"], { cwd: dir });
+    await exec("git", ["commit", "-m", "add test.txt"], { cwd: dir });
+    await writeFile(path.join(dir, "test.txt"), "hello world");
+
+    const diff = await git.getDiff(false);
+    assert.ok(diff.includes("test.txt"));
+    assert.ok(diff.includes("hello world"));
+  });
+});
+
 test("createAndCheckoutBranch: does not expand shell metacharacters", async () => {
   await withRepo(async (dir, git) => {
     await git.createAndCheckoutBranch("feature/$(whoami)/test");
